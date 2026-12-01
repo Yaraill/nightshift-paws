@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310121c'/%3E%3Cpath d='M20 7a9 9 0 1 0 5 16.5A7.5 7.5 0 0 1 20 7z' fill='%23ffce8f'/%3E%3C/svg%3E">
+  <title>Nightshift Paws</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
+      background: #10121c;
+      color: #fff1da;
+      --gold: #ffce8f;
+      --muted: #c3b6b8;
+      --edge: #75665d;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 70% 0%, #31253a, transparent 55%), #10121c;
+    }
+    main {
+      width: min(100%, 1056px, max(680px, calc((100svh - 230px) * 1.7778 + 40px)));
+      margin: auto;
+      padding: 20px 20px 24px;
+    }
+    header, .options, .feedback, .charges { display: flex; align-items: center; gap: 8px; }
+    header, .feedback { justify-content: space-between; flex-wrap: wrap; }
+    header { margin-bottom: 12px; }
+    .options { flex-wrap: wrap; min-width: 0; }
+    h1, p { margin: 0; }
+    #brand { color: var(--gold); font-size: .76rem; font-weight: 650; }
+    h1 { font: 400 clamp(1.75rem, 5.5vw, 2.65rem)/1.05 Georgia, serif; }
+    button {
+      min-height: 44px;
+      padding: 6px 12px;
+      border: 1px solid var(--edge);
+      border-radius: 8px;
+      background: #25222e;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+    button:disabled { opacity: .58; cursor: default; }
+    button:not(:disabled):hover { border-color: var(--gold); }
+    .options button { padding-inline: 9px; font-size: .79rem; }
+    #levels {
+      display: inline-flex;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-radius: 9px;
+      background: #1b1924;
+    }
+    #levels::-webkit-scrollbar { display: none; }
+    #levels button { position: relative; min-width: 36px; border-radius: 0; background: transparent; color: var(--muted); }
+    #levels button:first-child { border-radius: 8px 0 0 8px; }
+    #levels button:last-child { border-radius: 0 8px 8px 0; }
+    #levels button + button { margin-left: -1px; }
+    #levels button[aria-pressed="true"] { color: var(--gold); border-color: #d7ab75; background: #42332f; z-index: 1; }
+    #levels button.completed::after { content: "★"; position: absolute; right: 3px; top: 1px; font-size: 9px; color: var(--gold); }
+    .stage {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--edge);
+      border-radius: 14px;
+      background: #171e31;
+      box-shadow: 0 16px 36px #08090f80;
+    }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+    canvas:focus { outline: none; }
+    .charges {
+      position: absolute;
+      top: 9px;
+      left: 10px;
+      padding: 5px 9px;
+      border: 1px solid #c2a48b70;
+      border-radius: 7px;
+      background: #141321e8;
+      font-size: .75rem;
+      pointer-events: none;
+    }
+    .charges i { display: block; width: 7px; height: 7px; border: 1px solid #d8a974; border-radius: 50%; }
+    .charges i.on { background: var(--gold); }
+    .pause-clock { position: absolute; left: 2px; bottom: -4px; width: calc(100% - 4px); height: 2px; }
+    .pause-clock i { width: 100%; height: 100%; border: 0; border-radius: 2px; background: var(--gold); transform-origin: left; }
+    .feedback { min-height: 58px; padding-block: 7px; }
+    .feedback p { flex: 1 1 170px; color: #e2d6d4; font-size: .88rem; }
+    .feedback #status[data-warning="true"] { color: #ffbd8d; }
+    #action, #primary { background: var(--gold); border-color: var(--gold); color: #291b25; font-weight: 700; }
+    .completion {
+      position: absolute;
+      top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: max-content; max-width: calc(100% - 16px);
+      padding: clamp(8px, 2vw, 22px);
+      display: grid; justify-items: center; gap: 6px; text-align: center;
+      border: 1px solid #c09a70a8; border-radius: 12px;
+      background: linear-gradient(140deg, #36291ff2, #241c22ed);
+      box-shadow: 0 6px 24px #100d1680;
+    }
+    .completion h2 { margin: 0; font: 400 clamp(1.2rem, 3vw, 1.8rem)/1.1 Georgia, serif; }
+    #stars { color: var(--muted); font-size: 1.25rem; line-height: 1; letter-spacing: .13em; }
+    #filled-stars { color: var(--gold); }
+    #rating { font-size: .8rem; color: #e3d2c6; }
+    .completion-actions { display: flex; gap: 6px; }
+    .completion-actions button { padding-inline: 8px; font-size: .82rem; }
+    .controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .controls button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      min-height: 54px;
+      padding: 4px;
+      font-size: .87rem;
+      line-height: 1.25;
+      user-select: none;
+      touch-action: none;
+    }
+    .controls small { color: var(--muted); font-size: .7rem; }
+    .controls .active { background: #47332f; border-color: var(--gold); }
+
+    @media (max-width: 500px) {
+      main { padding: 12px 8px 16px; }
+      .stage { border-radius: 9px; }
+      .charges { top: 6px; left: 6px; }
+      .feedback p { font-size: .8rem; }
+      .options { gap: 5px; }
+      #levels button { min-width: 32px; padding-inline: 7px; }
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      .options button { min-width: 44px; }
+      #levels button { min-width: 36px; }
+      .controls small { display: none; }
+      .controls button { font-size: 1rem; }
+    }
+
+    @media (orientation: landscape) and (max-height: 540px) and (max-width: 1040px) {
+      main {
+        display: grid;
+        --panel-width: clamp(224px, 25vw, 250px);
+        grid-template-columns: minmax(0, 1fr) var(--panel-width);
+        grid-template-rows: auto 1fr auto;
+        align-content: stretch;
+        gap: 6px 12px;
+        width: min(100%, calc((100svh - 20px) * 1.7778 + var(--panel-width) + 32px));
+        min-height: 100svh;
+        padding: 10px;
+      }
+      .stage { grid-column: 1; grid-row: 1 / 4; align-self: center; }
+      header, .feedback, .controls { grid-column: 2; }
+      header { grid-row: 1; margin: 0; }
+      .options { gap: 5px; }
+      #levels button { min-width: 28px; min-height: 36px; padding: 4px 5px; font-size: .72rem; }
+      h1 { font-size: clamp(1.3rem, 3vw, 1.6rem); }
+      .feedback { grid-row: 2; align-self: start; align-content: start; min-height: 0; }
+      .controls { grid-row: 3; align-self: end; gap: 4px; }
+      .controls button { min-height: 48px; padding-inline: 2px; }
+      .completion { padding: 8px 10px; gap: 4px; }
+    }
+  </style>
+  <script src="src/i18n.js" defer></script>
+  <script src="src/physics.js" defer></script>
+  <script src="src/scenes-prototype.js" defer></script>
+  <script src="src/warm-window-layout.js" defer></script>
+  <script src="src/warm-window-light.js" defer></script>
+  <script src="src/warm-window-cat.js" defer></script>
+  <script src="src/warm-window-art.js" defer></script>
+  <script src="src/warm-window-audio.js" defer></script>
+  <script src="src/warm-window.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <p id="brand">Nightshift Paws</p>
+        <h1 id="title">Sıcak Pencere</h1>
+      </div>
+      <div class="options">
+        <div id="levels" role="group" aria-label="Bölüm seçimi"></div>
+        <button id="sound" type="button">Ses kapalı</button>
+        <button id="language" type="button">EN</button>
+      </div>
+    </header>
+    <div class="stage">
+      <canvas id="rooftops" width="1280" height="720" tabindex="-1" aria-label="Gece çatılarında kedi, arka terasta kayan zemin lambası ve gölge köprüsü"></canvas>
+      <div class="charges" id="charges" role="img">
+        <span id="charge-label" aria-hidden="true">Duruş</span>
+        <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+        <span class="pause-clock" id="pause-clock" aria-hidden="true" hidden><i></i></span>
+      </div>
+      <section class="completion" id="completion" aria-labelledby="completion-title" aria-describedby="rating" hidden>
+        <h2 id="completion-title"></h2>
+        <div id="stars" aria-hidden="true"><span id="filled-stars"></span><span id="empty-stars"></span></div>
+        <p id="rating"></p>
+        <div class="completion-actions">
+          <button id="primary" type="button"></button>
+          <button id="replay" type="button"></button>
+        </div>
+      </section>
+    </div>
+    <div class="feedback">
+      <p id="status" role="status"></p>
+      <button id="action" type="button" disabled>Başla</button>
+      <button id="restart" type="button" hidden>Yeniden başlat</button>
+    </div>
+    <div class="controls">
+      <button id="left" type="button" disabled><span id="left-label">‹ Sola</span><small id="left-key">Sol Shift</small></button>
+      <button id="brake" type="button" disabled><span id="stop-label">Durdur</span><small id="stop-key">Çift Shift / Boşluk</small></button>
+      <button id="right" type="button" disabled><span id="right-label">Sağa ›</span><small id="right-key">Sağ Shift</small></button>
+    </div>
+    <noscript>Oynamak için JavaScript’i aç. Enable JavaScript to play.</noscript>
+  </main>
+</body>
+</html>

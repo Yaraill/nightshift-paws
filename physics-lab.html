@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151626">
+  <link rel="icon" href="data:,">
+  <title>Nightshift Paws · Physics Lab</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, "Segoe UI", sans-serif;
+      color: #f1e6df;
+      background: #151626;
+      --gold: #f7ce93;
+      --muted: #c2b7c9;
+      --edge: #504257;
+      --panel: #1f1b30;
+    }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background: radial-gradient(ellipse at 22% 0%, #352740, #191a2e 45%, #131524 84%);
+    }
+    .lab {
+      width: min(100%, 1080px);
+      margin-inline: auto;
+      padding: 14px 20px 18px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .game-name {
+      color: #e3b788;
+      font-size: .875rem;
+      font-weight: 600;
+      margin: 0 0 2px 2px;
+    }
+    h1 {
+      font: 400 clamp(1.7rem, 4.2vw, 2.5rem)/1.08 Georgia, serif;
+      letter-spacing: -.035em;
+      margin: 0;
+      color: #fff1dc;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+      padding: 5px 11px;
+      border: 1px solid #806b8077;
+      border-radius: 999px;
+      background: #171525de;
+      color: var(--gold);
+      font-size: .82rem;
+      font-weight: 600;
+    }
+    button { font: inherit; cursor: pointer; }
+    button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .secondary {
+      color: #eee0d9;
+      background: #281f34;
+      border: 1px solid var(--edge);
+      border-radius: 9px;
+      min-height: 36px;
+      padding: 6px 11px;
+      font-size: .85rem;
+      white-space: nowrap;
+    }
+    .secondary:hover { background: #403049; }
+
+    .scene-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .scene-tab {
+      color: #dfd2ca;
+      background: #221d33;
+      border: 1px solid var(--edge);
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-size: .84rem;
+      transition: background .15s, border-color .15s;
+    }
+    .scene-tab:hover { background: #362a48; }
+    .scene-tab.active {
+      background: #3d2d42;
+      border-color: var(--gold);
+      color: #fff1dc;
+      font-weight: 600;
+    }
+
+    .stage {
+      position: relative;
+      display: grid;
+      overflow: hidden;
+      aspect-ratio: 1280 / 620;
+      border: 1px solid #655273;
+      border-radius: 16px;
+      background: #121527;
+      box-shadow: 0 12px 44px #100e1fb2;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    canvas:focus { outline: none; }
+
+    .stops {
+      position: absolute;
+      inset: 10px auto auto 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 34px;
+      padding: 5px 10px;
+      border: 1px solid #806b8077;
+      border-radius: 9px;
+      background: #171525e5;
+      font-size: .84rem;
+      color: #f0dccd;
+    }
+    .dots { display: flex; gap: 5px; }
+    .dots i { width: 8px; height: 8px; border: 1px solid #ad8768; border-radius: 100%; }
+    .dots i.on { background: #f7c88c; }
+    .stop-clock {
+      position: absolute;
+      bottom: -5px;
+      left: 2px;
+      width: calc(100% - 4px);
+      height: 3px;
+      border-radius: 2px;
+      background: #19162b;
+    }
+    .stop-clock i { display: block; height: 100%; background: #ffd3a2; transform-origin: left; }
+
+    .telemetry {
+      position: absolute;
+      inset: 10px 10px auto auto;
+      padding: 5px 9px;
+      border: 1px solid #806b8055;
+      border-radius: 8px;
+      background: #171525d8;
+      color: var(--muted);
+      font: 12px/1.2 ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    .overlay {
+      display: flex;
+      flex-wrap: wrap;
+      position: absolute;
+      inset: auto 10px 10px;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      margin-inline: auto;
+      width: fit-content;
+      max-width: calc(100% - 20px);
+      padding: 7px 8px 7px 14px;
+      border: 1px solid #806b8088;
+      border-radius: 11px;
+      color: #fff0dd;
+      background: #141322ed;
+    }
+    .overlay p { margin: 0; font-size: .9rem; line-height: 1.3; }
+    .primary {
+      min-height: 38px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid #ffe6bf;
+      background: var(--gold);
+      color: #312333;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .primary:hover { background: #ffe0b6; }
+
+    .rail-map {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border: 1px solid #4d3f59;
+      border-radius: 12px;
+      background: var(--panel);
+    }
+    .rail-map-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: .82rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .rail-track-wrap {
+      position: relative;
+      height: 28px;
+      border-radius: 8px;
+      background: #131424;
+      border: 1px solid #453951;
+      overflow: hidden;
+    }
+    .gap-band {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      border-radius: 5px;
+      opacity: .72;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .7rem;
+      font-weight: 700;
+      color: #161224;
+      pointer-events: none;
+    }
+    .lamp-cursor {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      margin-left: -2px;
+      background: #ffda91;
+      box-shadow: 0 0 10px #ffca73;
+      pointer-events: none;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 8px;
+      font-size: .78rem;
+      color: #d6c7d7;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .controls button {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      min-height: 54px;
+      padding: 4px;
+      border: 1px solid var(--edge);
+      border-radius: 10px;
+      color: #f5e3dc;
+      background: #282236;
+      line-height: 1.1;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    .controls small { display: block; margin-top: 4px; color: var(--muted); font-size: .76rem; }
+    .controls .brake { color: #ffe0b6; background: #3b2d3a; border-color: #84654e; }
+    .controls button.held, .controls button:hover { background: #4a3650; border-color: #a7829c; }
+    .controls button:disabled { cursor: default; opacity: .55; }
+    .arrow { color: var(--gold); font-size: 1.5rem; line-height: .9; }
+    .pause { width: 10px; height: 13px; border-inline: 3px solid currentColor; }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      min-height: 40px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    #status { margin: 0; color: #e2d4dc; font-size: .88rem; }
+    #rating-summary { margin: 0; color: var(--gold); font-size: .85rem; font-weight: 600; }
+
+    @media (max-width: 600px) {
+      .lab { padding: 10px 8px 12px; }
+      .telemetry { display: none; }
+      .overlay p { font-size: .79rem; }
+    }
+  </style>
+  <script src="src/i18n.js" defer></script>
+  <script src="src/physics.js" defer></script>
+  <script src="src/scenes-prototype.js" defer></script>
+</head>
+<body>
+  <main class="lab">
+    <header>
+      <div>
+        <p id="subtitle" class="game-name"></p>
+        <h1 id="scene-title"></h1>
+      </div>
+      <div class="header-actions">
+        <span id="rail-badge" class="badge"></span>
+        <button id="lang-toggle" class="secondary" type="button"></button>
+      </div>
+    </header>
+
+    <nav id="scene-tabs" class="scene-tabs" aria-label="Scenes"></nav>
+
+    <section class="stage">
+      <canvas id="scene" width="1280" height="620" tabindex="-1"></canvas>
+      <div class="stops">
+        <span id="stops-label"></span>
+        <span id="charge-count" class="dots" role="img">
+          <i></i><i></i><i></i>
+        </span>
+        <div id="stop-clock" class="stop-clock" hidden aria-hidden="true"><i></i></div>
+      </div>
+      <div id="telemetry" class="telemetry"></div>
+      <div id="overlay" class="overlay">
+        <p id="message"></p>
+        <button id="start" class="primary" type="button"></button>
+        <button id="next-scene" class="primary" type="button" hidden></button>
+      </div>
+    </section>
+
+    <section class="rail-map">
+      <div class="rail-map-head">
+        <strong id="rail-map-label"></strong>
+        <span id="scene-subtitle"></span>
+      </div>
+      <div id="rail-track" class="rail-track-wrap">
+        <div id="lamp-cursor" class="lamp-cursor"></div>
+      </div>
+      <div id="legend" class="legend"></div>
+    </section>
+
+    <div class="controls">
+      <button id="left" type="button">
+        <span class="arrow" aria-hidden="true">‹</span>
+        <span><span id="left-label"></span><small id="left-key"></small></span>
+      </button>
+      <button id="brake" class="brake" type="button">
+        <span class="pause" aria-hidden="true"></span>
+        <span><span id="stop-label"></span><small id="stop-key"></small></span>
+      </button>
+      <button id="right" type="button">
+        <span><span id="right-label"></span><small id="right-key"></small></span>
+        <span class="arrow" aria-hidden="true">›</span>
+      </button>
+    </div>
+
+    <footer>
+      <p id="status" role="status"></p>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <p id="rating-summary"></p>
+        <button id="restart" class="secondary" type="button" hidden></button>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    window.addEventListener("DOMContentLoaded", () => {
+      const I18n = globalThis.RoofI18n;
+      const Physics = globalThis.RoofPhysics;
+      const Scenes = globalThis.RoofScenes;
+
+      const get = (id) => document.getElementById(id);
+      const canvas = get("scene");
+      const ctx = canvas.getContext("2d");
+
+      const GAP_COLORS = ["#f7ce93", "#7ec3e6", "#df8a7c", "#9dd6a7"];
+      const CLOTH_STYLES = {
+        awning: { stroke: "#87c8ae", glow: "#c5f2da" },
+        sheet: { stroke: "#f0d4a6", glow: "#ffe9c4" },
+        towel: { stroke: "#8aaad1", glow: "#b8d2ef" },
+        terracotta: { stroke: "#d9826c", glow: "#f3b09c" },
+      };
+
+      let currentScene = Scenes.PROTOTYPE_SCENES[0];
+      let compiledRoute = Physics.compileRoute(currentScene.segments);
+      let gapIntervals = Physics.scanGapIntervals(currentScene, 200);
+      let state = Physics.makeState(currentScene);
+
+      const shift = new Set();
+      const touches = { left: new Set(), right: new Set() };
+      const tick = 1 / 120;
+      let direction = 0;
+      let chord = false;
+      let lastFrame = 0;
+      let accumulator = 0;
+      let returnIn = 0;
+
+      function renderTabs() {
+        const tabsEl = get("scene-tabs");
+        tabsEl.innerHTML = "";
+        for (const sc of Scenes.PROTOTYPE_SCENES) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "scene-tab" + (sc.id === currentScene.id ? " active" : "");
+          btn.textContent = I18n.t(sc.titleKey);
+          btn.addEventListener("click", () => selectScene(sc.id));
+          tabsEl.appendChild(btn);
+        }
+      }
+
+      function renderRailMap() {
+        const track = get("rail-track");
+        const cursor = get("lamp-cursor");
+        track.innerHTML = "";
+        gapIntervals.forEach((info, idx) => {
+          const color = GAP_COLORS[idx % GAP_COLORS.length];
+          info.intervals.forEach(([a, b]) => {
+            const band = document.createElement("div");
+            band.className = "gap-band";
+            band.style.left = `${(a * 100).toFixed(2)}%`;
+            band.style.width = `${Math.max(1.5, (b - a) * 100).toFixed(2)}%`;
+            band.style.background = color;
+            band.textContent = `G${idx + 1}`;
+            track.appendChild(band);
+          });
+        });
+        track.appendChild(cursor);
+      }
+
+      function applyStaticText() {
+        document.documentElement.lang = I18n.getLanguage();
+        get("subtitle").textContent = `${I18n.t("game.title")} · ${I18n.t("game.subtitle")}`;
+        get("scene-title").textContent = I18n.t(currentScene.titleKey);
+        get("scene-subtitle").textContent = I18n.t(currentScene.subtitleKey);
+        get("rail-badge").textContent = I18n.t(currentScene.railKindKey);
+        get("lang-toggle").textContent = I18n.t("hud.langLabel");
+        get("stops-label").textContent = I18n.t("hud.stops");
+        get("rail-map-label").textContent = I18n.t("lab.railMap");
+        get("left-label").textContent = I18n.t("controls.left");
+        get("left-key").textContent = I18n.t("controls.leftKey");
+        get("stop-label").textContent = I18n.t("controls.stop");
+        get("stop-key").textContent = I18n.t("controls.stopKey");
+        get("right-label").textContent = I18n.t("controls.right");
+        get("right-key").textContent = I18n.t("controls.rightKey");
+        get("restart").textContent = I18n.t("controls.restart");
+        get("next-scene").textContent = I18n.t("controls.nextScene");
+
+        const legend = [
+          { color: "#ffca73", label: I18n.t("lab.legend.lamp") },
+          { color: "#f0d4a6", label: I18n.t("lab.legend.cloth") },
+          { color: "#4e476e", label: I18n.t("lab.legend.shadow") },
+          { color: "#c7955c", label: I18n.t("lab.legend.plate") },
+          { color: "#f19b58", label: I18n.t("lab.legend.cat") },
+        ];
+        gapIntervals.forEach((info, index) => {
+          if (info.intervals.length) return;
+          legend.push({
+            color: GAP_COLORS[index % GAP_COLORS.length],
+            label: `G${index + 1} · ${I18n.t("lab.liveTrackHint")}`,
+          });
+        });
+        get("legend").innerHTML = legend.map((item) =>
+          `<span><i style="background:${item.color}"></i>${item.label}</span>`
+        ).join("");
+
+        renderTabs();
+      }
+
+      function selectScene(sceneId) {
+        clearInputs();
+        currentScene = Scenes.getSceneById(sceneId);
+        compiledRoute = Physics.compileRoute(currentScene.segments);
+        gapIntervals = Physics.scanGapIntervals(currentScene, 200);
+        state = Physics.makeState(currentScene);
+        get("overlay").hidden = false;
+        get("message").textContent = I18n.t("status.ready");
+        get("start").textContent = I18n.t("controls.start");
+        get("rating-summary").textContent = "";
+        applyStaticText();
+        renderRailMap();
+        updateUi();
+      }
+
+      function clearInputs() {
+        shift.clear();
+        touches.left.clear();
+        touches.right.clear();
+        updateInput();
+      }
+
+      function begin() {
+        clearInputs();
+        state = Physics.makeState(currentScene);
+        state.phase = "walking";
+        get("overlay").hidden = true;
+        get("rating-summary").textContent = "";
+        updateUi();
+        canvas.focus({ preventScroll: true });
+      }
+
+      function updateInput() {
+        const pushingLeft = shift.has("ShiftLeft") || touches.left.size > 0;
+        const pushingRight = shift.has("ShiftRight") || touches.right.size > 0;
+        const both = pushingLeft && pushingRight;
+        if (both && !chord) {
+          Physics.stopCat(currentScene, state);
+        }
+        chord = both;
+        direction = Number(pushingRight) - Number(pushingLeft);
+        get("left").classList.toggle("held", pushingLeft && state.phase === "walking");
+        get("right").classList.toggle("held", pushingRight && state.phase === "walking");
+      }
+
+      function nextGap() {
+        return compiledRoute.gaps.find((gap) => state.catDist < gap.endDist);
+      }
+
+      function updateUi() {
+        const cfg = Physics.getConfig(currentScene);
+        const walking = state.phase === "walking";
+        const stopped = state.stoppedFor > 0 && walking;
+        get("brake").disabled = !walking || stopped || state.stops === 0;
+        get("brake").classList.toggle("held", stopped);
+        get("left").disabled = !walking;
+        get("right").disabled = !walking;
+        get("restart").hidden = state.phase === "ready";
+        get("next-scene").hidden = state.phase !== "home" || currentScene === Scenes.PROTOTYPE_SCENES[Scenes.PROTOTYPE_SCENES.length - 1];
+
+        const clock = get("stop-clock");
+        clock.hidden = !stopped;
+        if (stopped) {
+          clock.firstElementChild.style.transform = `scaleX(${state.stoppedFor / cfg.stopDuration})`;
+        }
+
+        const count = get("charge-count");
+        count.setAttribute("aria-label", I18n.t("hud.stopsAria", { count: state.stops }));
+        Array.from(count.children).forEach((dot, idx) => dot.classList.toggle("on", idx < state.stops));
+
+        get("lamp-cursor").style.left = `${(state.lampU * 100).toFixed(2)}%`;
+        get("telemetry").textContent = I18n.t("lab.telemetry", {
+          u: state.lampU.toFixed(3),
+          dist: Math.round(state.catDist),
+          stops: state.stops,
+        });
+
+        const gap = nextGap();
+        let statusKey = "status.walking";
+        if (state.phase === "ready") statusKey = "status.ready";
+        else if (state.phase === "home") statusKey = "status.home";
+        else if (state.phase === "falling" || state.phase === "fell") statusKey = "status.falling";
+        else if (stopped) statusKey = "status.stopped";
+        else if (state.unsupportedFor > 0) statusKey = "status.unsupported";
+        else if (gap && Physics.isGapOpen(state.shadows, gap, cfg.pawRadius)) statusKey = "status.bridgeOpen";
+        else if (gap && currentScene.liveTrackGaps?.includes(gap.gapIndex)) statusKey = "status.liveTrack";
+
+        const statusEl = get("status");
+        const nextStatus = I18n.t(statusKey);
+        if (statusEl.textContent !== nextStatus) statusEl.textContent = nextStatus;
+
+        if (state.phase === "home") {
+          const rating = Physics.getCompletionRating(currentScene, state);
+          get("rating-summary").textContent = I18n.t("rating.summary", {
+            stars: rating.stars,
+            remaining: rating.stopsRemaining,
+            max: rating.maxStops,
+            par: rating.parStops,
+          });
+        }
+      }
+
+      function drawCanvas(seconds) {
+        const cfg = Physics.getConfig(currentScene);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Background void grid
+        ctx.fillStyle = "#121528";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = "#1e233d";
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= canvas.width; x += 60) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+        }
+        for (let y = 0; y <= canvas.height; y += 60) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+        }
+
+        // Roof blocks
+        for (const r of currentScene.roofs) {
+          ctx.fillStyle = "#2b2a44";
+          ctx.strokeStyle = "#6c5d7b";
+          ctx.lineWidth = 2;
+          ctx.fillRect(r.x, r.y, r.w, r.h);
+          ctx.strokeRect(r.x, r.y, r.w, r.h);
+        }
+
+        // Shadows + light rays
+        const gap = nextGap();
+        const nextOpen = gap && Physics.isGapOpen(state.shadows, gap, cfg.pawRadius);
+        const unstable = state.phase === "walking" && state.unsupportedFor > 0;
+        state.shadows.forEach((poly) => {
+          if (poly.length < 3) return;
+          ctx.beginPath();
+          ctx.moveTo(poly[0].x, poly[0].y);
+          for (let i = 1; i < poly.length; i += 1) ctx.lineTo(poly[i].x, poly[i].y);
+          ctx.closePath();
+          ctx.fillStyle = "rgba(22, 18, 38, 0.78)";
+          ctx.fill();
+          ctx.strokeStyle = unstable
+            ? `rgba(255, 166, 102, ${0.55 + 0.35 * Math.cos(seconds * 42)})`
+            : nextOpen ? "#8b83a8" : "#66516c";
+          ctx.lineWidth = unstable ? 2.6 : 1.5;
+          ctx.stroke();
+        });
+
+        // Faint ray guidelines from lamp to cloth endpoints
+        ctx.save();
+        ctx.setLineDash([4, 5]);
+        ctx.strokeStyle = "rgba(247, 206, 147, 0.24)";
+        ctx.lineWidth = 1.2;
+        for (const cloth of currentScene.cloths) {
+          for (const corner of [cloth.a, cloth.b]) {
+            ctx.beginPath();
+            ctx.moveTo(state.lamp.x, state.lamp.y);
+            ctx.lineTo(corner.x, corner.y);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        // Route trail & brass plates
+        for (const seg of compiledRoute.segments) {
+          ctx.save();
+          if (seg.kind === "roof") {
+            ctx.setLineDash([5, 8]);
+            ctx.strokeStyle = "rgba(255, 240, 193, 0.48)";
+            ctx.lineWidth = 3;
+          } else {
+            ctx.setLineDash([3, 6]);
+            ctx.strokeStyle = "rgba(194, 183, 201, 0.25)";
+            ctx.lineWidth = 2;
+          }
+          ctx.beginPath();
+          ctx.moveTo(seg.from.x, seg.from.y);
+          ctx.lineTo(seg.to.x, seg.to.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        compiledRoute.gaps.forEach((gap, idx) => {
+          const liveTrack = currentScene.liveTrackGaps?.includes(idx);
+          const open = !liveTrack && Physics.isGapOpen(state.shadows, gap, cfg.pawRadius);
+          for (const pt of [gap.from, gap.to]) {
+            const lit = liveTrack ? Physics.coversPaws(state.shadows, pt.x, pt.y, cfg.pawRadius) : open;
+            if (lit) {
+              const grad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, 24);
+              grad.addColorStop(0, "rgba(255, 203, 110, 0.72)");
+              grad.addColorStop(1, "transparent");
+              ctx.fillStyle = grad;
+              ctx.fillRect(pt.x - 24, pt.y - 24, 48, 48);
+            }
+            ctx.fillStyle = lit ? "#ffe097" : "#c7955c";
+            ctx.fillRect(pt.x - 6, pt.y - 12, 12, 24);
+            ctx.strokeStyle = lit ? "#fff4cd" : "#f5c48a";
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(pt.x - 6, pt.y - 12, 12, 24);
+          }
+          ctx.fillStyle = GAP_COLORS[idx % GAP_COLORS.length];
+          ctx.font = "600 11px system-ui, sans-serif";
+          ctx.fillText(`G${idx + 1}`, (gap.from.x + gap.to.x) / 2 - 8, (gap.from.y + gap.to.y) / 2 - 14);
+        });
+
+        // Home window target marker
+        const endSeg = compiledRoute.segments[compiledRoute.segments.length - 1];
+        const homePt = endSeg.to;
+        const homeGlow = ctx.createRadialGradient(homePt.x, homePt.y, 2, homePt.x, homePt.y, 26);
+        homeGlow.addColorStop(0, "rgba(255, 200, 116, 0.75)");
+        homeGlow.addColorStop(1, "transparent");
+        ctx.fillStyle = homeGlow;
+        ctx.fillRect(homePt.x - 26, homePt.y - 26, 52, 52);
+        ctx.strokeStyle = "#ffd99a";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(homePt.x, homePt.y, 9, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Rail path
+        const railPts = Physics.sampleRail(currentScene.rail, 48);
+        ctx.strokeStyle = "#573d39";
+        ctx.lineWidth = 8;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(railPts[0].x, railPts[0].y);
+        for (let i = 1; i < railPts.length; i += 1) ctx.lineTo(railPts[i].x, railPts[i].y);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#b68a63";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Highlight L-corner vertex if polyline has >2 points
+        if (currentScene.rail.type === "polyline" && currentScene.rail.points.length > 2) {
+          for (let i = 1; i < currentScene.rail.points.length - 1; i += 1) {
+            const p = currentScene.rail.points[i];
+            ctx.fillStyle = "#f7ce93";
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Cloths
+        for (const cloth of currentScene.cloths) {
+          const style = CLOTH_STYLES[cloth.kind] || CLOTH_STYLES.sheet;
+          ctx.strokeStyle = style.stroke;
+          ctx.lineWidth = 6;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(cloth.a.x, cloth.a.y);
+          ctx.lineTo(cloth.b.x, cloth.b.y);
+          ctx.stroke();
+          for (const post of [cloth.a, cloth.b]) {
+            ctx.fillStyle = "#9f7457";
+            ctx.beginPath();
+            ctx.arc(post.x, post.y, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Lamp
+        const lampGlow = ctx.createRadialGradient(state.lamp.x, state.lamp.y, 0, state.lamp.x, state.lamp.y, 44);
+        lampGlow.addColorStop(0, "rgba(249, 175, 83, 0.52)");
+        lampGlow.addColorStop(1, "transparent");
+        ctx.fillStyle = lampGlow;
+        ctx.fillRect(state.lamp.x - 44, state.lamp.y - 44, 88, 88);
+
+        ctx.fillStyle = "#ffca73";
+        ctx.strokeStyle = "#573b2f";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(state.lamp.x, state.lamp.y, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#fff5cc";
+        ctx.beginPath();
+        ctx.arc(state.lamp.x, state.lamp.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cat & paw support radius
+        if (state.phase !== "fell") {
+          const scale = state.phase === "falling"
+            ? Math.max(0.45, 1 + state.height / (cfg.fallDepth * 1.4))
+            : 1;
+          const alpha = state.phase === "falling"
+            ? Math.max(0, 1 + state.height / (cfg.fallDepth * 1.1))
+            : 1;
+          ctx.save();
+          ctx.translate(state.catX, state.catY);
+          ctx.rotate(state.catHeading);
+          ctx.scale(scale, scale);
+          ctx.globalAlpha = alpha;
+
+          if (state.stoppedFor > 0) {
+            const stopGlow = ctx.createRadialGradient(0, 0, 0, 0, 0, 28);
+            stopGlow.addColorStop(0, "rgba(255, 209, 137, 0.55)");
+            stopGlow.addColorStop(1, "transparent");
+            ctx.fillStyle = stopGlow;
+            ctx.fillRect(-28, -28, 56, 56);
+          }
+
+          // Paw support circle
+          ctx.strokeStyle = unstable ? "#ff914d" : "rgba(255, 240, 193, 0.45)";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(0, 0, cfg.pawRadius, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Cat body + head facing +x in local heading space
+          ctx.fillStyle = "#eb9652";
+          ctx.beginPath();
+          ctx.ellipse(-2, 0, 14, 7.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffc48c";
+          ctx.beginPath();
+          ctx.arc(11, 0, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function simulate() {
+        const prevPhase = state.phase;
+        Physics.advance(currentScene, state, tick, direction);
+        if (state.phase !== prevPhase) {
+          if (state.phase === "falling") {
+            clearInputs();
+          } else if (state.phase === "fell") {
+            returnIn = 0.72;
+          } else if (state.phase === "home") {
+            clearInputs();
+            get("message").textContent = I18n.t("status.home");
+            get("start").textContent = I18n.t("controls.playAgain");
+            get("overlay").hidden = false;
+          }
+        }
+        if (state.phase === "fell") {
+          returnIn -= tick;
+          if (returnIn <= 0) begin();
+        }
+      }
+
+      function frame(timestamp) {
+        const elapsed = lastFrame ? Math.min(0.075, (timestamp - lastFrame) / 1000) : 0;
+        lastFrame = timestamp;
+        accumulator += elapsed;
+        while (accumulator >= tick) {
+          simulate();
+          accumulator -= tick;
+        }
+        updateUi();
+        drawCanvas(timestamp / 1000);
+        requestAnimationFrame(frame);
+      }
+
+      function bindDirection(button, side) {
+        button.addEventListener("pointerdown", (event) => {
+          if (event.button !== 0 || state.phase !== "walking") return;
+          event.preventDefault();
+          button.setPointerCapture(event.pointerId);
+          touches[side].add(event.pointerId);
+          updateInput();
+        });
+        for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+          button.addEventListener(type, (event) => {
+            touches[side].delete(event.pointerId);
+            updateInput();
+          });
+        }
+      }
+
+      bindDirection(get("left"), "left");
+      bindDirection(get("right"), "right");
+
+      window.addEventListener("keydown", (event) => {
+        if (state.phase !== "walking") return;
+        if (event.code === "Space") {
+          event.preventDefault();
+          if (!event.repeat && Physics.stopCat(currentScene, state)) updateUi();
+          return;
+        }
+        if (["ShiftLeft", "ShiftRight"].includes(event.code)) {
+          event.preventDefault();
+          shift.add(event.code);
+          updateInput();
+          return;
+        }
+        if (!event.shiftKey && shift.size > 0) {
+          shift.clear();
+          updateInput();
+        }
+      });
+      window.addEventListener("keyup", (event) => {
+        let changed = shift.delete(event.code);
+        if (!event.shiftKey && shift.size > 0) {
+          shift.clear();
+          changed = true;
+        }
+        if (changed) updateInput();
+      });
+      window.addEventListener("pointerdown", (event) => {
+        if (!event.shiftKey && shift.size > 0) {
+          shift.clear();
+          updateInput();
+        }
+      });
+      window.addEventListener("blur", clearInputs);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) clearInputs();
+        lastFrame = 0;
+        accumulator = 0;
+      });
+
+      get("start").addEventListener("click", begin);
+      get("next-scene").addEventListener("click", () => {
+        const next = Scenes.PROTOTYPE_SCENES[Scenes.PROTOTYPE_SCENES.indexOf(currentScene) + 1];
+        if (state.phase === "home" && next) {
+          selectScene(next.id);
+          begin();
+        }
+      });
+      get("restart").addEventListener("click", begin);
+      get("brake").addEventListener("click", () => {
+        if (Physics.stopCat(currentScene, state)) updateUi();
+      });
+      get("lang-toggle").addEventListener("click", () => {
+        const nextLang = I18n.getLanguage() === "tr" ? "en" : "tr";
+        I18n.setLanguage(nextLang);
+        applyStaticText();
+        renderRailMap();
+        if (!get("overlay").hidden) {
+          get("message").textContent = state.phase === "home" ? I18n.t("status.home") : I18n.t("status.ready");
+          get("start").textContent = state.phase === "home" ? I18n.t("controls.playAgain") : I18n.t("controls.start");
+        }
+        updateUi();
+      });
+
+      selectScene(Scenes.PROTOTYPE_SCENES[0].id);
+      requestAnimationFrame(frame);
+    });
+  </script>
+</body>
+</html>

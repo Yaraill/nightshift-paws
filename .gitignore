@@ -1,0 +1,13 @@
+*.zip
+node_modules/
+.DS_Store
+Thumbs.db
+
+# Unused early asset drafts (kept local, excluded from public release)
+assets/warm-window/asma-lamba-v4.png
+assets/warm-window/catilar.jpg
+assets/warm-window/fener-v2.png
+assets/warm-window/fener-v3.png
+assets/warm-window/kedi.png
+assets/warm-window/kedi-v2.png
+assets/warm-window/kedi-v3.png
